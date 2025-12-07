@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Цветовые карточки</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      padding: 40px;
+      text-align: center;
+    }
+    button {
+      margin: 10px;
+      padding: 15px 40px;
+      font-size: 18px;
+      cursor: pointer;
+      border-radius: 8px;
+      border: none;
+      background: #ddd;
+    }
+    button:disabled {
+      background: #aaa;
+      cursor: not-allowed;
+    }
+    #colorBox {
+      margin-top: 40px;
+      width: 200px;
+      height: 200px;
+      display: none;
+      border-radius: 12px;
+      border: 2px solid #333;
+      margin-left: auto;
+      margin-right: auto;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Выбери кнопку — внутри твой тайный цвет 🎁</h2>
+
+<div id="buttons"></div>
+
+<div id="colorBox"></div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<script>
+ const firebaseConfig = {
+  apiKey: "AIzaSyB5Er8OKK_KSDg30jyUxSnE7DLcPU_SGb0",
+  authDomain: "bdaycolors.firebaseapp.com",
+  databaseURL: "https://bdaycolors-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "bdaycolors",
+  storageBucket: "bdaycolors.firebasestorage.app",
+  messagingSenderId: "337620858144",
+  appId: "1:337620858144:web:7f572974b3d6d45ede9345",
+  measurementId: "G-63GSC1R1P6"
+};
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  const colors = [
+    "white",
+    "black",
+    "yellow",
+    "green",
+    "pink",
+    "blue",
+    "red"
+  ];
+
+  const buttonsDiv = document.getElementById("buttons");
+  const colorBox = document.getElementById("colorBox");
+
+  // Создаём кнопки
+  for (let i = 0; i < colors.length; i++) {
+    const btn = document.createElement("button");
+    btn.textContent = "Кнопка " + (i + 1);
+    btn.id = "btn" + i;
+    btn.onclick = () => pickColor(i);
+    buttonsDiv.appendChild(btn);
+  }
+
+  // Слушаем изменения в базе и отключаем занятые кнопки
+  db.ref("taken").on("value", snapshot => {
+    const taken = snapshot.val() || {};
+    for (let i = 0; i < colors.length; i++) {
+      const btn = document.getElementById("btn" + i);
+      btn.disabled = Boolean(taken[i]);
+    }
+  });
+
+  function pickColor(index) {
+    const btnRef = db.ref("taken/" + index);
+
+    btnRef.transaction(currentValue => {
+      if (currentValue) return; // кнопка уже занята
+      return true; // помечаем как выбранную
+    }).then(result => {
+      if (!result.committed) {
+        alert("Кнопку уже заняли!");
+        return;
+      }
+      // показываем цвет только этому человеку
+      const color = colors[index];
+      colorBox.style.background = color;
+      colorBox.style.display = "block";
+    });
+  }
+</script>
+
+</body>
+</html>
